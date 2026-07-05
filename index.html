@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; img-src data:;">
+  <title>🌟 Laskupeli</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --purple: #7c3aed;
+      --purple-light: #a78bfa;
+      --pink: #ec4899;
+      --green: #10b981;
+      --yellow: #f59e0b;
+      --red: #ef4444;
+      --blue: #3b82f6;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ── Decorative background ── */
+    .bg-stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+    .bg-star {
+      position: absolute;
+      font-size: clamp(1rem, 3vw, 2.2rem);
+      animation: twinkle var(--dur, 2s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+      opacity: 0.7;
+    }
+    @keyframes twinkle {
+      0%,100% { transform: scale(1) rotate(0deg); opacity: 0.7; }
+      50%      { transform: scale(0.6) rotate(20deg); opacity: 0.25; }
+    }
+
+    /* ── Main card ── */
+    .card {
+      position: relative;
+      z-index: 10;
+      background: #fff;
+      border-radius: 32px;
+      padding: clamp(20px, 5vw, 44px) clamp(20px, 6vw, 52px);
+      width: min(96vw, 580px);
+      box-shadow: 0 24px 64px rgba(0,0,0,.35);
+      text-align: center;
+    }
+
+    /* ── Screen switching ── */
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ════════════════════════════════
+       WELCOME SCREEN
+    ════════════════════════════════ */
+    .welcome-mascot {
+      font-size: clamp(4rem, 12vw, 6rem);
+      display: inline-block;
+      animation: bobble 1.1s ease-in-out infinite alternate;
+    }
+    @keyframes bobble {
+      from { transform: translateY(0) rotate(-4deg); }
+      to   { transform: translateY(-18px) rotate(4deg); }
+    }
+    .welcome-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(2rem, 7vw, 3.2rem);
+      color: var(--purple);
+      margin: 8px 0 6px;
+    }
+    .welcome-sub {
+      color: #6b7280;
+      font-size: clamp(.95rem, 3vw, 1.15rem);
+      margin-bottom: 24px;
+    }
+    .level-chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+    .chip {
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: .9rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .chip-1 { background: linear-gradient(135deg,#f97316,#fb923c); }
+    .chip-2 { background: linear-gradient(135deg,#3b82f6,#60a5fa); }
+    .chip-3 { background: linear-gradient(135deg,#10b981,#34d399); }
+    .chip-4 { background: linear-gradient(135deg,#8b5cf6,#a78bfa); }
+
+    /* ════════════════════════════════
+       GAME SCREEN
+    ════════════════════════════════ */
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+    .pill {
+      padding: 6px 18px;
+      border-radius: 999px;
+      font-size: .95rem;
+      font-weight: 900;
+      color: #fff;
+    }
+    .pill-level  { background: linear-gradient(135deg,#f97316,#fb923c); }
+    .pill-score  { background: linear-gradient(135deg,#10b981,#34d399); }
+
+    .progress-track {
+      background: #e5e7eb;
+      border-radius: 999px;
+      height: 14px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg,#f97316,#ec4899,#8b5cf6);
+      transition: width .5s ease;
+    }
+
+    .mascot-wrap {
+      font-size: clamp(3rem, 9vw, 4.5rem);
+      line-height: 1;
+      margin-bottom: 4px;
+      min-height: 1.2em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mascot-inner { display: inline-block; transition: transform .15s; }
+    .mascot-inner.happy { animation: mascotHappy .6s ease; }
+    .mascot-inner.sad   { animation: mascotSad .55s ease; }
+    @keyframes mascotHappy {
+      0%   { transform: scale(1); }
+      30%  { transform: scale(1.45) rotate(-12deg); }
+      60%  { transform: scale(1.45) rotate(12deg); }
+      100% { transform: scale(1); }
+    }
+    @keyframes mascotSad {
+      0%,100% { transform: rotate(0); }
+      20%     { transform: rotate(-8deg); }
+      40%     { transform: rotate(8deg); }
+      60%     { transform: rotate(-6deg); }
+      80%     { transform: rotate(6deg); }
+    }
+
+    .question-box {
+      background: linear-gradient(135deg,#f5f3ff,#ede9fe);
+      border-radius: 22px;
+      padding: clamp(16px,4vw,28px) clamp(12px,3vw,24px);
+      margin: 12px 0;
+    }
+    .question-text {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(2.8rem, 11vw, 5rem);
+      color: #1f2937;
+      letter-spacing: 6px;
+      white-space: nowrap;
+    }
+    .q-op   { color: var(--purple); }
+    .q-mark { color: var(--blue); text-decoration: underline dotted; text-underline-offset: 6px; }
+
+    .feedback-row {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.1rem, 4vw, 1.5rem);
+      font-weight: 900;
+      transition: color .2s;
+    }
+    .feedback-row.correct { color: var(--green); }
+    .feedback-row.wrong   { color: var(--red); }
+
+    .answer-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      align-items: center;
+      margin: 8px 0;
+      flex-wrap: wrap;
+    }
+    .answer-input {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(2rem, 8vw, 3rem);
+      text-align: center;
+      width: clamp(110px, 28vw, 150px);
+      padding: 10px 8px;
+      border: 4px solid var(--purple-light);
+      border-radius: 18px;
+      outline: none;
+      color: #1f2937;
+      background: #fff;
+      transition: border-color .25s, box-shadow .25s, background .25s;
+      -moz-appearance: textfield;
+    }
+    .answer-input::-webkit-inner-spin-button,
+    .answer-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+    .answer-input:focus  { border-color: var(--purple); box-shadow: 0 0 0 4px rgba(124,58,237,.18); }
+    .answer-input.correct{ border-color: var(--green); background: #f0fdf4; animation: pulse .5s ease; }
+    .answer-input.wrong  { border-color: var(--red);   background: #fff1f2; animation: shake .5s ease; }
+    @keyframes pulse {
+      0%,100% { transform: scale(1); }
+      50%     { transform: scale(1.12); }
+    }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%     { transform: translateX(-10px); }
+      40%     { transform: translateX(10px); }
+      60%     { transform: translateX(-7px); }
+      80%     { transform: translateX(7px); }
+    }
+
+    .stars-earned {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-height: 38px;
+      margin-top: 4px;
+    }
+    .s-star {
+      font-size: 1.7rem;
+      animation: starPop .35s cubic-bezier(.175,.885,.32,1.275) backwards;
+    }
+    @keyframes starPop {
+      from { transform: scale(0) rotate(-30deg); opacity: 0; }
+      to   { transform: scale(1) rotate(0); opacity: 1; }
+    }
+
+    .hint-label {
+      font-size: .9rem;
+      color: #9ca3af;
+      margin-top: 4px;
+      min-height: 22px;
+    }
+
+    /* ════════════════════════════════
+       LEVEL COMPLETE SCREEN
+    ════════════════════════════════ */
+    .lc-mascot {
+      font-size: clamp(4rem, 13vw, 6.5rem);
+      display: inline-block;
+      animation: swing 0.6s ease-in-out infinite alternate;
+    }
+    @keyframes swing {
+      from { transform: rotate(-8deg) scale(1); }
+      to   { transform: rotate(8deg) scale(1.08); }
+    }
+    .lc-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(1.6rem, 5vw, 2.4rem);
+      color: var(--purple);
+      margin: 12px 0 6px;
+    }
+    .lc-stars { font-size: 2.4rem; margin: 10px 0; letter-spacing: 4px; }
+    .lc-msg   { color: #6b7280; font-size: 1.05rem; margin-bottom: 22px; }
+
+    /* ════════════════════════════════
+       VICTORY SCREEN
+    ════════════════════════════════ */
+    .victory-trophy {
+      font-size: clamp(4.5rem, 14vw, 7rem);
+      display: inline-block;
+      animation: trophySpin 2s ease-in-out infinite alternate;
+    }
+    @keyframes trophySpin {
+      from { transform: rotate(-6deg) scale(1); }
+      to   { transform: rotate(6deg) scale(1.1); }
+    }
+    .victory-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(1.8rem, 6vw, 2.8rem);
+      color: var(--yellow);
+      text-shadow: 0 2px 0 rgba(0,0,0,.12);
+      margin: 12px 0 6px;
+    }
+    .final-score {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(1.4rem, 5vw, 2rem);
+      color: var(--purple);
+      margin-bottom: 20px;
+    }
+
+    /* ── Shared button ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: clamp(12px,3vw,18px) clamp(24px,6vw,40px);
+      border-radius: 999px;
+      border: none;
+      font-family: 'Nunito', sans-serif;
+      font-size: clamp(1.1rem, 4vw, 1.4rem);
+      font-weight: 900;
+      color: #fff;
+      cursor: pointer;
+      transition: transform .18s, box-shadow .18s;
+      box-shadow: 0 5px 18px rgba(0,0,0,.22);
+    }
+    .btn:hover  { transform: translateY(-3px); box-shadow: 0 9px 26px rgba(0,0,0,.28); }
+    .btn:active { transform: translateY(0); }
+    .btn-purple { background: linear-gradient(135deg,#7c3aed,#a78bfa); }
+    .btn-green  { background: linear-gradient(135deg,#10b981,#34d399); }
+    .btn-check  { background: linear-gradient(135deg,#3b82f6,#60a5fa); min-width: 130px; justify-content: center; }
+
+    /* ── Floating +point ── */
+    .float-pt {
+      position: fixed;
+      font-family: 'Fredoka One', cursive;
+      font-size: 2rem;
+      color: #10b981;
+      pointer-events: none;
+      z-index: 300;
+      animation: floatUp .9s ease forwards;
+    }
+    @keyframes floatUp {
+      0%   { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-90px) scale(1.5); }
+    }
+
+    /* ── Confetti ── */
+    .confetti-piece {
+      position: fixed;
+      pointer-events: none;
+      z-index: 200;
+      border-radius: 3px;
+      animation: confFall linear forwards;
+    }
+    @keyframes confFall {
+      0%   { transform: translateY(-30px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(900deg); opacity: 0; }
+    }
+
+    /* ── Responsiveness ── */
+    @media(max-width:400px) {
+      .answer-row { gap: 8px; }
+      .question-text { letter-spacing: 2px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Twinkling background stars ── -->
+<div class="bg-stars" id="bgStars"></div>
+
+<div class="card">
+
+  <!-- ══════ WELCOME SCREEN ══════ -->
+  <div class="screen active" id="screenWelcome">
+    <div class="welcome-mascot">🦊</div>
+    <h1 class="welcome-title">Laskupeli! 🎮</h1>
+    <p class="welcome-sub">Harjoitellaan yhteen- ja vähennyslaskuja yhdessä!</p>
+    <div class="level-chips">
+      <span class="chip chip-1">Taso 1 · luvut 0–5</span>
+      <span class="chip chip-2">Taso 2 · luvut 0–10</span>
+      <span class="chip chip-3">Taso 3 · luvut 0–15</span>
+      <span class="chip chip-4">Taso 4 · luvut 0–20</span>
+    </div>
+    <button class="btn btn-purple" onclick="G.startGame()">Aloita peli! 🚀</button>
+  </div>
+
+  <!-- ══════ GAME SCREEN ══════ -->
+  <div class="screen" id="screenGame">
+    <div class="hud">
+      <span class="pill pill-level" id="hudLevel">Taso 1</span>
+      <span class="pill pill-score">⭐ <span id="hudScore">0</span></span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+
+    <div class="mascot-wrap">
+      <span class="mascot-inner" id="mascot">🦊</span>
+    </div>
+
+    <div class="question-box">
+      <div class="question-text" id="questionText">5 + 3 = ?</div>
+    </div>
+
+    <div class="feedback-row" id="feedbackRow"></div>
+
+    <div class="answer-row">
+      <input
+        type="number"
+        class="answer-input"
+        id="answerInput"
+        placeholder="?"
+        min="0" max="40"
+        autocomplete="off"
+        inputmode="numeric"
+      >
+      <button class="btn btn-check" id="checkBtn" onclick="G.check()">Tarkista ✔</button>
+    </div>
+
+    <div class="stars-earned" id="starsEarned"></div>
+    <div class="hint-label" id="hintLabel"></div>
+  </div>
+
+  <!-- ══════ LEVEL COMPLETE SCREEN ══════ -->
+  <div class="screen" id="screenLevelDone">
+    <div class="lc-mascot">🥳</div>
+    <h2 class="lc-title" id="lcTitle">Taso 1 suoritettu!</h2>
+    <div class="lc-stars" id="lcStars">⭐⭐⭐⭐⭐</div>
+    <p class="lc-msg" id="lcMsg">Hienoa työtä!</p>
+    <button class="btn btn-green" id="nextBtn" onclick="G.nextLevel()">Seuraava taso ➡️</button>
+  </div>
+
+  <!-- ══════ VICTORY SCREEN ══════ -->
+  <div class="screen" id="screenVictory">
+    <div class="victory-trophy">🏆</div>
+    <h2 class="victory-title">Voitit koko pelin! 🎉</h2>
+    <div style="font-size:2.5rem;margin:8px 0;">🌟🌟🌟🌟🌟</div>
+    <div class="final-score">Pisteet yhteensä: <span id="finalScore">0</span> ⭐</div>
+    <p style="color:#6b7280;font-size:1rem;margin-bottom:22px;">
+      Olet oikea laskutähti! Erinomaista työtä! 🦊
+    </p>
+    <button class="btn btn-purple" onclick="G.restart()">Pelaa uudelleen 🔄</button>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  CONFIG
+// ══════════════════════════════════════════════
+const LEVELS = [
+  { n: 1, max: 5,  qs: 8,  label: 'Taso 1' },
+  { n: 2, max: 10, qs: 10, label: 'Taso 2' },
+  { n: 3, max: 15, qs: 10, label: 'Taso 3' },
+  { n: 4, max: 20, qs: 12, label: 'Taso 4' },
+];
+
+const CORRECT_MSGS = [
+  'Oikein! 🎉', 'Mahtavaa! 🌟', 'Hienoa! 👏',
+  'Tosi hyvin! 💫', 'Bravo! 🎊', 'Loistavaa! 🚀',
+  'Erinomaista! 🤩', 'Aivan oikein! ✅',
+];
+const WRONG_MSGS = [
+  'Ei ihan, yritä uudelleen! 💪',
+  'Melkein! Kokeile uudelleen! 🤔',
+  'Ei vielä – yritetään taas! 🔄',
+];
+const LC_MSGS = [
+  'Olet todella taitava laskija!',
+  'Mahtavaa! Jatketaan eteenpäin!',
+  'Olet oikea laskutähti! ⭐',
+  'Erinomaista! Jätä se nappiin!',
+];
+
+// ══════════════════════════════════════════════
+//  AUDIO  (Web Audio API)
+// ══════════════════════════════════════════════
+let _ctx = null;
+function ac() {
+  if (!_ctx) {
+    try { _ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
+  }
+  return _ctx;
+}
+function beep(freq, dur, type = 'sine', vol = 0.28) {
+  const c = ac(); if (!c) return;
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.connect(g); g.connect(c.destination);
+  o.type = type;
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, c.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+  o.start(); o.stop(c.currentTime + dur);
+}
+function seq(notes, gap = 110) {
+  notes.forEach(([f, d, t, v], i) =>
+    setTimeout(() => beep(f, d, t || 'sine', v || 0.28), i * gap)
+  );
+}
+
+const SFX = {
+  key:     () => beep(440, .05, 'sine', .08),
+  correct: () => seq([[523,.15],[659,.15],[784,.15],[1047,.3]]),
+  wrong:   () => seq([[280,.15,'sawtooth',.2],[210,.25,'sawtooth',.15]], 150),
+  star:    () => seq([[880,.08],[1100,.1],[1320,.15]], 70),
+  levelUp: () => seq([[523,.12],[659,.12],[784,.12],[1047,.12],[784,.12],[1047,.12],[1319,.25]],110),
+  victory: () => seq([[523,.12],[523,.12],[523,.12],[784,.2],[659,.12],[523,.12],[784,.15],[1047,.35]],130),
+};
+
+// ══════════════════════════════════════════════
+//  BACKGROUND STARS
+// ══════════════════════════════════════════════
+(function buildBg() {
+  const EMOJIS = ['⭐','🌟','✨','💫'];
+  const container = document.getElementById('bgStars');
+  for (let i = 0; i < 18; i++) {
+    const el = document.createElement('span');
+    el.className = 'bg-star';
+    el.textContent = EMOJIS[i % EMOJIS.length];
+    el.style.cssText = `
+      left:${Math.random()*98}%;
+      top:${Math.random()*98}%;
+      --dur:${1.5 + Math.random()*2.5}s;
+      --delay:${Math.random()*3}s;
+      font-size:${1 + Math.random()*1.8}rem;
+    `;
+    container.appendChild(el);
+  }
+})();
+
+// ══════════════════════════════════════════════
+//  CONFETTI
+// ══════════════════════════════════════════════
+function confetti(n = 35) {
+  const COLORS = ['#f97316','#ec4899','#8b5cf6','#10b981','#3b82f6','#fbbf24','#ef4444','#06b6d4'];
+  for (let i = 0; i < n; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'confetti-piece';
+      const size = 8 + Math.random() * 9;
+      el.style.cssText = `
+        left:${Math.random()*100}vw; top:-20px;
+        width:${size}px; height:${size}px;
+        background:${COLORS[Math.floor(Math.random()*COLORS.length)]};
+        border-radius:${Math.random()>.5?'50%':'3px'};
+        animation-duration:${1.4 + Math.random()*1.8}s;
+      `;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 4000);
+    }, i * 40);
+  }
+}
+
+// ══════════════════════════════════════════════
+//  FLOATING +POINT
+// ══════════════════════════════════════════════
+function floatPt(text) {
+  const el = document.createElement('div');
+  el.className = 'float-pt';
+  el.textContent = text;
+  el.style.left = (30 + Math.random() * 40) + 'vw';
+  el.style.top  = (30 + Math.random() * 20) + 'vh';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 950);
+}
+
+// ══════════════════════════════════════════════
+//  GAME LOGIC
+// ══════════════════════════════════════════════
+const G = (() => {
+  let lvlIdx = 0, qDone = 0, score = 0, stars = 0;
+  let answer = 0, locked = false, wrongs = 0;
+
+  const $ = id => document.getElementById(id);
+  const rand = n => Math.floor(Math.random() * (n + 1));
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    $(id).classList.add('active');
+  }
+
+  function setMascot(emoji, anim) {
+    const el = $('mascot');
+    el.textContent = emoji;
+    el.className = 'mascot-inner';
+    if (anim) requestAnimationFrame(() => el.classList.add(anim));
+  }
+
+  function resetMascot() { setMascot('🦊', ''); }
+
+  function updateHUD() {
+    $('hudLevel').textContent = LEVELS[lvlIdx].label;
+    $('hudScore').textContent  = score;
+  }
+
+  function updateProgress() {
+    const pct = (qDone / LEVELS[lvlIdx].qs) * 100;
+    $('progressFill').style.width = pct + '%';
+  }
+
+  function renderStars() {
+    const row = $('starsEarned');
+    row.replaceChildren();
+    for (let i = 0; i < stars; i++) {
+      const s = document.createElement('span');
+      s.className = 's-star';
+      s.textContent = '⭐';
+      s.style.animationDelay = (i * 0.08) + 's';
+      row.appendChild(s);
+    }
+  }
+
+  function newQuestion() {
+    locked = false; wrongs = 0;
+    const max = LEVELS[lvlIdx].max;
+    let a = rand(max), b = rand(max), op;
+
+    if (Math.random() < 0.5) {
+      op = '+';
+      answer = a + b;
+    } else {
+      op = '−';
+      if (a < b) { let t = a; a = b; b = t; }
+      answer = a - b;
+    }
+
+    const qt = $('questionText');
+    qt.replaceChildren();
+    [[String(a), ''], [op, 'q-op'], [String(b), ''], ['=', 'q-op'], ['?', 'q-mark']]
+      .forEach(([txt, cls], i) => {
+        if (i > 0) qt.appendChild(document.createTextNode(' '));
+        const s = document.createElement('span');
+        s.textContent = txt;
+        if (cls) s.className = cls;
+        qt.appendChild(s);
+      });
+
+    const inp = $('answerInput');
+    inp.value = '';
+    inp.className = 'answer-input';
+    inp.removeAttribute('disabled');
+    $('feedbackRow').textContent = '';
+    $('feedbackRow').className = 'feedback-row';
+    $('hintLabel').textContent = '';
+    resetMascot();
+    updateProgress();
+    updateHUD();
+    setTimeout(() => inp.focus(), 80);
+  }
+
+  function check() {
+    if (locked) return;
+    const inp = $('answerInput');
+    const raw = inp.value.trim();
+    if (raw === '' || !/^-?\d+$/.test(raw)) { inp.focus(); return; }
+
+    ac(); // ensure context is alive
+
+    const user = parseInt(raw, 10);
+    const fb   = $('feedbackRow');
+
+    if (user === answer) {
+      // ── CORRECT ──
+      locked = true;
+      inp.className = 'answer-input correct';
+      inp.setAttribute('disabled', '');
+
+      const pts = wrongs === 0 ? 10 : 5;
+      score += pts;
+      floatPt(wrongs === 0 ? '+10 ⭐' : '+5');
+
+      fb.textContent = pick(CORRECT_MSGS);
+      fb.className   = 'feedback-row correct';
+
+      if (wrongs === 0) {
+        stars++;
+        renderStars();
+        SFX.star();
+        setTimeout(SFX.correct, 120);
+      } else {
+        SFX.correct();
+      }
+
+      setMascot('😊', 'happy');
+      setTimeout(resetMascot, 700);
+
+      qDone++;
+      updateProgress();
+      updateHUD();
+
+      if (qDone >= LEVELS[lvlIdx].qs) {
+        setTimeout(showLevelDone, 1300);
+      } else {
+        setTimeout(newQuestion, 1200);
+      }
+
+    } else {
+      // ── WRONG ──
+      wrongs++;
+      inp.className = 'answer-input wrong';
+      fb.textContent = pick(WRONG_MSGS);
+      fb.className   = 'feedback-row wrong';
+
+      if (wrongs >= 3) {
+        $('hintLabel').textContent = `💡 Vihje: vastaus on ${answer}`;
+      }
+
+      setMascot('😅', 'sad');
+      SFX.wrong();
+
+      setTimeout(() => {
+        inp.className = 'answer-input';
+        fb.textContent = '';
+        fb.className = 'feedback-row';
+        inp.value = '';
+        resetMascot();
+        inp.focus();
+      }, 900);
+    }
+  }
+
+  function showLevelDone() {
+    const cfg = LEVELS[lvlIdx];
+    $('lcTitle').textContent = cfg.label + ' suoritettu! 🎉';
+    $('lcStars').textContent = '⭐'.repeat(Math.min(stars, 15));
+    $('lcMsg').textContent   = pick(LC_MSGS);
+
+    const isLast = lvlIdx + 1 >= LEVELS.length;
+    $('nextBtn').textContent = isLast ? 'Loppuun! 🏆' : `Taso ${lvlIdx + 2}! ➡️`;
+
+    confetti(40);
+    SFX.levelUp();
+    showScreen('screenLevelDone');
+  }
+
+  return {
+    startGame() {
+      ac(); // init audio on user gesture
+      lvlIdx = 0; qDone = 0; score = 0; stars = 0;
+      renderStars();
+      showScreen('screenGame');
+      newQuestion();
+    },
+    nextLevel() {
+      lvlIdx++;
+      if (lvlIdx >= LEVELS.length) {
+        $('finalScore').textContent = score;
+        confetti(70);
+        SFX.victory();
+        showScreen('screenVictory');
+      } else {
+        qDone = 0; stars = 0;
+        renderStars();
+        showScreen('screenGame');
+        newQuestion();
+      }
+    },
+    check,
+    restart() { showScreen('screenWelcome'); },
+  };
+})();
+
+// ── Keyboard support ──
+document.getElementById('answerInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') G.check();
+  else SFX.key();
+});
+</script>
+</body>
+</html>
